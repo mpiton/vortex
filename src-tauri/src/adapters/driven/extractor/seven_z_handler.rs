@@ -241,6 +241,9 @@ fn parse_safe_path(path_str: &str) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sevenz_rust2::encoder_options::AesEncoderOptions;
+    use sevenz_rust2::{ArchiveEntry as SevenZEntry, ArchiveWriter, EncoderMethod, SourceReader};
+    use tempfile::TempDir;
 
     #[test]
     fn test_parse_safe_path_normal() {
@@ -308,18 +311,121 @@ mod tests {
         }
     }
 
-    #[test]
-    #[ignore = "creating 7z test archives programmatically is complex; use actual .7z files for real format tests"]
-    fn test_extract_7z_simple() {
-        // This test would require creating a valid .7z file programmatically.
-        // sevenz-rust2 is primarily a decompressor, not a compressor.
-        // For integration tests, use pre-built .7z files.
+    /// Write a solid 7z archive (all files in one block) and return its path.
+    fn create_solid_7z(
+        dir: &Path,
+        files: &[(&str, &[u8])],
+        password: Option<&str>,
+    ) -> Result<PathBuf, Box<dyn std::error::Error>> {
+        let archive_path = dir.join("test.7z");
+        let mut writer = ArchiveWriter::create(&archive_path)?;
+        if let Some(pwd) = password {
+            writer.set_content_methods(vec![
+                AesEncoderOptions::new(Password::from(pwd)).into(),
+                EncoderMethod::LZMA2.into(),
+            ]);
+        }
+        let entries = files
+            .iter()
+            .map(|(name, _)| SevenZEntry::new_file(name))
+            .collect();
+        let readers = files
+            .iter()
+            .map(|(_, content)| SourceReader::new(*content))
+            .collect();
+        writer.push_archive_entries(entries, readers)?;
+        writer.finish()?;
+        Ok(archive_path)
     }
 
     #[test]
-    #[ignore = "creating 7z test archives programmatically is complex; use actual .7z files for real format tests"]
-    fn test_list_contents_7z() {
-        // This test would require creating a valid .7z file programmatically.
-        // For integration tests, use pre-built .7z files.
+    fn test_extract_7z_simple() -> Result<(), Box<dyn std::error::Error>> {
+        let temp = TempDir::new()?;
+        let archive = create_solid_7z(
+            temp.path(),
+            &[("file.txt", b"hello"), ("docs/readme.txt", b"nested")],
+            None,
+        )?;
+        let dest = temp.path().join("out");
+
+        let summary = SevenZHandler::new().extract(&archive, &dest, None)?;
+
+        assert_eq!(summary.extracted_files, 2);
+        assert_eq!(summary.extracted_bytes, 11);
+        assert!(summary.warnings.is_empty(), "{:?}", summary.warnings);
+        assert_eq!(fs::read(dest.join("file.txt"))?, b"hello");
+        assert_eq!(fs::read(dest.join("docs/readme.txt"))?, b"nested");
+        Ok(())
+    }
+
+    #[test]
+    fn test_extract_7z_skips_traversal_entry_and_keeps_following_file()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let temp = TempDir::new()?;
+        let archive = create_solid_7z(
+            temp.path(),
+            &[
+                ("before.txt", b"before"),
+                ("../evil.txt", b"evil"),
+                ("after.txt", b"after"),
+            ],
+            None,
+        )?;
+        let dest = temp.path().join("out");
+
+        let summary = SevenZHandler::new().extract(&archive, &dest, None)?;
+
+        assert!(!temp.path().join("evil.txt").exists());
+        assert_eq!(summary.extracted_files, 2);
+        assert_eq!(
+            summary.warnings,
+            vec!["skipped suspicious path: ../evil.txt".to_string()]
+        );
+        // The skipped entry shares a compressed block with the next one, whose
+        // content is only right if the unread bytes were discarded.
+        assert_eq!(fs::read(dest.join("before.txt"))?, b"before");
+        assert_eq!(fs::read(dest.join("after.txt"))?, b"after");
+        Ok(())
+    }
+
+    #[test]
+    fn test_extract_7z_with_password() -> Result<(), Box<dyn std::error::Error>> {
+        let temp = TempDir::new()?;
+        let archive = create_solid_7z(temp.path(), &[("secret.txt", b"classified")], Some("pw"))?;
+        let handler = SevenZHandler::new();
+
+        let without_password = handler.extract(&archive, &temp.path().join("denied"), None);
+        assert!(without_password.is_err());
+
+        let dest = temp.path().join("out");
+        let summary = handler.extract(&archive, &dest, Some("pw"))?;
+        assert_eq!(summary.extracted_files, 1);
+        assert_eq!(fs::read(dest.join("secret.txt"))?, b"classified");
+        Ok(())
+    }
+
+    #[test]
+    fn test_list_contents_7z() -> Result<(), Box<dyn std::error::Error>> {
+        let temp = TempDir::new()?;
+        let archive = create_solid_7z(
+            temp.path(),
+            &[("file.txt", b"hello"), ("docs/readme.txt", b"nested")],
+            None,
+        )?;
+
+        let entries = SevenZHandler::new().list_contents(&archive, None)?;
+
+        let listed: Vec<_> = entries
+            .iter()
+            .map(|e| (e.path.as_path(), e.size, e.is_dir))
+            .collect();
+        assert_eq!(
+            listed,
+            vec![
+                (Path::new("file.txt"), 5, false),
+                (Path::new("docs/readme.txt"), 6, false),
+            ]
+        );
+        Ok(())
     }
 }

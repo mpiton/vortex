@@ -2,31 +2,8 @@
 # See: https://github.com/rustsec/rustsec/tree/main/cargo-audit
 
 [advisories]
-# RUSTSEC-2023-0071: Marvin Attack in `rsa` crate (medium severity).
-# Pulled transitively by sqlx-mysql → sqlx-macros-core, even though
-# Vortex only uses SQLite. No fix available upstream, and the MySQL
-# driver is never loaded at runtime.
-# wasmtime 41.0.4 (via extism 1.21.0 — latest)
-# extism has not released a version using wasmtime >=42.0.2
-# Tracking: https://github.com/extism/extism/issues
 ignore = [
-    "RUSTSEC-2023-0071",
-    "RUSTSEC-2026-0085",
-    "RUSTSEC-2026-0086",
-    "RUSTSEC-2026-0087",
-    "RUSTSEC-2026-0088",
-    "RUSTSEC-2026-0089",
-    "RUSTSEC-2026-0091",
-    "RUSTSEC-2026-0092",
-    "RUSTSEC-2026-0093",
-    "RUSTSEC-2026-0094",
-    "RUSTSEC-2026-0095",
-    "RUSTSEC-2026-0096",
-    # quick-xml 0.39.4 via wayland-scanner 0.31.10 (build-time proc-macro,
-    # trusted protocol XML — not reachable at runtime). Fix merged upstream
-    # (Smithay/wayland-rs d07c4f91f2, quick-xml 0.41) but not released yet.
-    # Temporary: remove after `cargo update` once wayland-scanner > 0.31.10
-    # ships. Tracking: MAT-139. Review by 2026-10-15 (aligned with deny.toml).
-    "RUSTSEC-2026-0194",
-    "RUSTSEC-2026-0195",
+    # Bundled SQLite < 3.54.0 via sea-orm 1.1 → sqlx 0.8. Same triage as
+    # deny.toml: remove with the sea-orm 2 migration. Review by 2027-02-01.
+    "RUSTSEC-2026-0459",
 ]
