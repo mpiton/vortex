@@ -30,7 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `vitest` and `@vitest/coverage-v8` to 4.1.12, and the lockfile picks up
   patched `vite`, `undici`, `zod`, `tinypool`, `smol-toml`, `source-map-js`,
   `react-router`, `es-toolkit`, `parse5` and `semver`.
-- Rust dependencies: `cargo update` plus `zip` 9.8.1, `extism` 1.42.0
+- Rust dependencies: `cargo update` plus `zip` 9.10.1, `extism` 1.42.0
   (wasmtime 50) and `sevenz-rust2` 0.30.0 clear the RustSec advisories
   reported by `cargo deny`. Ignores that no longer match a crate are gone from
   `deny.toml` (wasmtime, gtk-rs, `proc-macro-error`, rust-unic) and from
