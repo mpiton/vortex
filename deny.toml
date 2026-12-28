@@ -13,33 +13,10 @@ feature-depth = 1
 db-path = "$CARGO_HOME/advisory-db"
 db-urls = ["https://github.com/rustsec/advisory-db"]
 yanked = "deny"
-# Transitive advisories firing through Tauri 2.x → wry → libappindicator /
-# urlpattern / gtk-rs. None have a safe upgrade today; upstream replacements
-# (gtk-rs GTK4, icu4x) require Tauri 3.x. Track for removal once Tauri ships
-# GTK4 webkit2gtk-6.0 (tauri-apps/tauri#9777).
 ignore = [
-  # gtk-rs GTK3 bindings unmaintained — transitive via tauri-runtime-wry
-  "RUSTSEC-2024-0411",
-  "RUSTSEC-2024-0412",
-  "RUSTSEC-2024-0413",
-  "RUSTSEC-2024-0414",
-  "RUSTSEC-2024-0415",
-  "RUSTSEC-2024-0416",
-  "RUSTSEC-2024-0417",
-  "RUSTSEC-2024-0418",
-  "RUSTSEC-2024-0419",
-  "RUSTSEC-2024-0420",
-  # proc-macro-error unmaintained — transitive via tauri macros stack
-  "RUSTSEC-2024-0370",
   # bincode is unmaintained in all versions; evaluate a maintained alternative
   # in a dedicated migration batch.
   "RUSTSEC-2025-0141",
-  # rust-unic family unmaintained — transitive via urlpattern → tauri-utils
-  "RUSTSEC-2025-0075",
-  "RUSTSEC-2025-0080",
-  "RUSTSEC-2025-0081",
-  "RUSTSEC-2025-0098",
-  "RUSTSEC-2025-0100",
   # zbus_names / zvariant / zvariant_derive were merged into zbus 6.0.0 and are
   # no longer published standalone. Transitive via tauri-plugin-notification
   # 2.x → zbus 5.x; no safe upgrade until the plugin moves to zbus 6.

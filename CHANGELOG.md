@@ -26,18 +26,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
-- `cargo audit` config now ignores RUSTSEC-2026-0194/0195 (quick-xml 0.39.4
-  via the `wayland-scanner` build-time proc-macro) with a documented review
-  date, matching the existing `deny.toml` triage. The fix is merged upstream
-  but unreleased; the ignore goes away once wayland-scanner > 0.31.10 ships
-  (MAT-139).
 - npm dependencies: cleared every `npm audit` advisory. `oxfmt` moves to 0.79,
   `vitest` and `@vitest/coverage-v8` to 4.1.12, and the lockfile picks up
-  patched `vite`, `undici`, `zod`, `tinypool`, `smol-toml` and
-  `source-map-js`.
-- Rust dependencies: `cargo update` plus `zip` 9.8.1 and `extism` 1.41.0
-  (wasmtime 49) clear the RustSec advisories reported by `cargo deny`. The
-  five wasmtime 43 ignores are gone from `deny.toml`. Four advisories with no
+  patched `vite`, `undici`, `zod`, `tinypool`, `smol-toml`, `source-map-js`,
+  `react-router`, `es-toolkit`, `parse5` and `semver`.
+- Rust dependencies: `cargo update` plus `zip` 9.8.1, `extism` 1.42.0
+  (wasmtime 50) and `sevenz-rust2` 0.30.0 clear the RustSec advisories
+  reported by `cargo deny`. Ignores that no longer match a crate are gone from
+  `deny.toml` (wasmtime, gtk-rs, `proc-macro-error`, rust-unic) and from
+  `.cargo/audit.toml` (wasmtime, `rsa`, quick-xml). Four advisories with no
   upgrade path stay ignored with a review date: RUSTSEC-2026-0370/0371/0372
   (`zbus_names`, `zvariant`, `zvariant_derive` unmaintained, pulled by
   `tauri-plugin-notification`) and RUSTSEC-2026-0459 (bundled SQLite, fixed
